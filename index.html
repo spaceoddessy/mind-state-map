@@ -125,15 +125,20 @@
       display: inline-block;
     }
     .map-toolbar {
+      position: sticky;
+      top: 4px;
+      z-index: 45;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       padding: 6px 10px;
       border-radius: 8px;
-      background: #EFF6FF;
-      border: 1px solid #DBEAFE;
+      background: rgba(239, 246, 255, 0.96);
+      backdrop-filter: blur(6px);
+      border: 1px solid #BFDBFE;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
       font-size: 12px;
       color: #475569;
     }
@@ -165,27 +170,29 @@
     }
     .map-scroll-wrap {
       width: 100%;
-      max-height: 82vh;
+      max-height: calc(100vh - 70px);
       overflow: auto;
-      -webkit-overflow-scrolling: touch;
       border-radius: 12px;
-      touch-action: pan-x pan-y;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
-    @media (max-width: 860px) {
-      .map-scroll-wrap { max-height: 76vh; }
+    @media (min-width: 861px) {
+      .map-scroll-wrap { max-height: 82vh; }
     }
     .map-zoom-sizer {
       position: relative;
-      touch-action: pan-x pan-y;
+      margin: 0 auto;
+      touch-action: none;
     }
     .map-frame {
-      width: 1080px;
+      width: 1280px;
       flex-shrink: 0;
       display: flex;
       align-items: stretch;
       gap: 6px;
       transform-origin: 0 0;
-      touch-action: pan-x pan-y;
+      touch-action: none;
     }
     .y-axis {
       width: 28px;
@@ -212,7 +219,7 @@
     .map-canvas {
       position: relative;
       width: 100%;
-      height: 645px;
+      height: 675px;
       border-radius: 12px;
       border: 1px solid #CBD5E1;
       overflow: hidden;
@@ -265,9 +272,9 @@
       transform: translate(-50%, -50%);
       background-color: rgba(255, 255, 255, 0.58);
       border-radius: 6px;
-      padding: 3px 6px;
+      padding: 2px 5px;
       text-align: center;
-      line-height: 1.25;
+      line-height: 1.22;
       cursor: pointer;
       transition: transform 0.14s ease, opacity 0.18s ease, filter 0.18s ease, background-color 0.14s ease;
     }
@@ -291,12 +298,12 @@
       white-space: nowrap;
     }
     .node-title { font-size: 12px; font-weight: 600; color: #0F172A; }
-    .node-sub { font-size: 12px; color: #475569; white-space: nowrap; }
+    .node-sub { font-size: 11px; color: #475569; white-space: nowrap; }
     .node-pill {
       padding: 1px 4px;
       border-radius: 3px;
-      font-size: 10px;
-      line-height: 1;
+      font-size: 9px;
+      line-height: 1.05;
       font-weight: 600;
       color: #FFFFFF;
       flex-shrink: 0;
@@ -1130,7 +1137,7 @@
           const target = NODES.find(item => item.id === cardEl.dataset.id);
           if (target) {
             const px = 34 + (target.x / 100) * (BASE_W - 34);
-            const py = (target.y / 100) * 645;
+            const py = (target.y / 100) * 675;
             mapWrap.scrollTo({
               left: Math.max(0, px * mapScale - mapWrap.clientWidth / 2),
               top: Math.max(0, py * mapScale - mapWrap.clientHeight / 2),
@@ -1346,10 +1353,10 @@
       });
     });
 
-    // 图面缩放与双指捏合交互
-    const BASE_W = 1080;
-    const MIN_SCALE = 0.28;
-    const MAX_SCALE = 2.60;
+    // 图面缩放、双指捏合与单指拖动交互（兼容 Android Chrome / iOS Safari）
+    const BASE_W = 1280;
+    const MIN_SCALE = 0.25;
+    const MAX_SCALE = 3.00;
     const mapWrap = document.getElementById('map-scroll-wrap');
     const mapSizer = document.getElementById('map-zoom-sizer');
     const mapFrame = document.getElementById('map-frame');
@@ -1359,7 +1366,11 @@
 
     function getFitScale() {
       const w = mapWrap.clientWidth || window.innerWidth || BASE_W;
-      return Math.max(MIN_SCALE, Math.min(1, w / BASE_W));
+      const toolbarEl = document.getElementById('map-toolbar');
+      const toolbarH = toolbarEl ? toolbarEl.offsetHeight : 44;
+      const availH = Math.max(220, window.innerHeight - toolbarH - 28);
+      const baseH = mapFrame.offsetHeight || 706;
+      return Math.max(MIN_SCALE, Math.min(1, w / BASE_W, availH / baseH));
     }
 
     function applyZoom(newScale, anchorClientX, anchorClientY, autoFitFlag, keepAnchor = true) {
@@ -1374,7 +1385,7 @@
 
       mapScale = clamped;
       isAutoFit = !!autoFitFlag;
-      const baseH = mapFrame.offsetHeight || 676;
+      const baseH = mapFrame.offsetHeight || 706;
       mapFrame.style.transform = `scale(${mapScale})`;
       mapSizer.style.width = `${Math.round(BASE_W * mapScale)}px`;
       mapSizer.style.height = `${Math.round(baseH * mapScale)}px`;
@@ -1386,8 +1397,8 @@
       }
     }
 
-    document.getElementById('zoom-out').addEventListener('click', () => applyZoom(mapScale - 0.18, undefined, undefined, false, true));
-    document.getElementById('zoom-in').addEventListener('click', () => applyZoom(mapScale + 0.20, undefined, undefined, false, true));
+    document.getElementById('zoom-out').addEventListener('click', () => applyZoom(mapScale - 0.16, undefined, undefined, false, true));
+    document.getElementById('zoom-in').addEventListener('click', () => applyZoom(mapScale + 0.18, undefined, undefined, false, true));
     document.getElementById('zoom-fit').addEventListener('click', () => {
       applyZoom(getFitScale(), undefined, undefined, true, false);
       mapWrap.scrollTo({ left: 0, top: 0 });
@@ -1396,21 +1407,40 @@
       applyZoom(1, undefined, undefined, false, true);
     });
 
-    // 支持双指捏合缩放
+    // 支持双指捏合缩放 + 单指顺滑拖动（避免 Android Chrome touchcancel 吞掉双指手势）
     let pinchStartDist = 0;
     let pinchStartScale = 1;
+    let panLastX = 0;
+    let panLastY = 0;
+    let isPanning = false;
+    let touchMoved = false;
+    let suppressClickUntil = 0;
+
     function getTouchDist(t0, t1) {
       return Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
     }
+
     mapWrap.addEventListener('touchstart', e => {
       if (e.touches.length === 2) {
+        e.preventDefault();
+        isPanning = false;
+        touchMoved = true;
         pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
         pinchStartScale = mapScale;
+      } else if (e.touches.length === 1) {
+        isPanning = true;
+        touchMoved = false;
+        pinchStartDist = 0;
+        panLastX = e.touches[0].clientX;
+        panLastY = e.touches[0].clientY;
       }
-    }, { passive: true });
+    }, { passive: false });
+
     mapWrap.addEventListener('touchmove', e => {
       if (e.touches.length === 2) {
         e.preventDefault();
+        isPanning = false;
+        touchMoved = true;
         const t0 = e.touches[0];
         const t1 = e.touches[1];
         const curDist = getTouchDist(t0, t1);
@@ -1422,24 +1452,65 @@
         const midX = (t0.clientX + t1.clientX) / 2;
         const midY = (t0.clientY + t1.clientY) / 2;
         applyZoom(pinchStartScale * (curDist / pinchStartDist), midX, midY, false, true);
+      } else if (e.touches.length === 1 && isPanning) {
+        const curX = e.touches[0].clientX;
+        const curY = e.touches[0].clientY;
+        const dx = panLastX - curX;
+        const dy = panLastY - curY;
+        if (!touchMoved && Math.hypot(dx, dy) < 5) return;
+        touchMoved = true;
+        e.preventDefault();
+
+        panLastX = curX;
+        panLastY = curY;
+        mapWrap.scrollLeft += dx;
+
+        const prevTop = mapWrap.scrollTop;
+        mapWrap.scrollTop = prevTop + dy;
+        const consumedY = mapWrap.scrollTop - prevTop;
+        const remY = dy - consumedY;
+        if (Math.abs(remY) > 0.5) {
+          window.scrollBy(0, remY);
+        }
       }
     }, { passive: false });
+
     mapWrap.addEventListener('touchend', e => {
-      if (e.touches.length < 2) pinchStartDist = 0;
+      if (touchMoved) suppressClickUntil = Date.now() + 260;
+      if (e.touches.length === 1) {
+        isPanning = true;
+        pinchStartDist = 0;
+        panLastX = e.touches[0].clientX;
+        panLastY = e.touches[0].clientY;
+      } else if (e.touches.length === 0) {
+        isPanning = false;
+        pinchStartDist = 0;
+      }
     });
-    mapWrap.addEventListener('touchcancel', () => { pinchStartDist = 0; });
+
+    mapWrap.addEventListener('touchcancel', () => {
+      isPanning = false;
+      pinchStartDist = 0;
+    });
+
+    mapWrap.addEventListener('click', e => {
+      if (Date.now() < suppressClickUntil) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }, true);
 
     // 支持桌面端 Ctrl/触控板捏合缩放
     mapWrap.addEventListener('wheel', e => {
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         const factor = e.deltaY < 0 ? 1.08 : 0.92;
-        applyZoom(mapScale * factor, e.clientX, e.clientY, false);
+        applyZoom(mapScale * factor, e.clientX, e.clientY, false, true);
       }
     }, { passive: false });
 
     window.addEventListener('resize', () => {
-      if (isAutoFit) applyZoom(getFitScale(), undefined, undefined, true);
+      if (isAutoFit) applyZoom(getFitScale(), undefined, undefined, true, false);
     });
 
     syncPersonalChrome();
@@ -1447,7 +1518,7 @@
     renderNodes();
     renderDetail(null);
     renderMineCards();
-    applyZoom(getFitScale(), undefined, undefined, mapWrap.clientWidth < BASE_W);
+    applyZoom(getFitScale(), undefined, undefined, true, false);
   </script>
 </body>
 </html>
