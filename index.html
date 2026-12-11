@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.5, user-scalable=yes" />
+  <title>NE × DA 连续心境与神经状态图</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: #F8FAFC;
+      color: #0F172A;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      user-select: none;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: #475569;
+    }
+    .title-main {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0F172A;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .filter-btn, .data-btn {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-size: 12px;
+      cursor: pointer;
+      line-height: 1.2;
+      transition: all 0.14s ease;
+    }
+    .filter-btn.active {
+      background: #0F172A;
+      border-color: #0F172A;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .filter-btn.mine-btn {
+      border-color: rgba(37, 99, 235, 0.45);
+      color: #1D4ED8;
+      font-weight: 600;
+    }
+    .filter-btn.mine-btn.active {
+      background: #2563EB;
+      border-color: #1D4ED8;
+      color: #FFFFFF;
+    }
+    .data-btn {
+      border-color: #94A3B8;
+      background: #F1F5F9;
+      color: #334155;
+      font-weight: 500;
+    }
+    .data-btn.loaded {
+      border-color: #93C5FD;
+      background: #EFF6FF;
+      color: #1D4ED8;
+    }
+    .hidden { display: none !important; }
+    .mine-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #F1F5F9;
+      border: 1px solid #CBD5E1;
+      font-size: 12px;
+      color: #334155;
+    }
+    .pill {
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.1;
+      display: inline-block;
+    }
+    .mobile-hint {
+      display: none;
+      font-size: 12px;
+      color: #64748B;
+      background: #EFF6FF;
+      border: 1px solid #DBEAFE;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    @media (max-width: 860px) {
+      .mobile-hint { display: block; }
+    }
+    .map-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 12px;
+    }
+    .map-frame {
+      min-width: 880px;
+      width: 100%;
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .y-axis {
+      width: 28px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      text-align: center;
+      line-height: 1.25;
+    }
+    .y-axis-sub { font-size: 11px; opacity: 0.8; margin: 2px 0; }
+    .y-line { width: 1px; flex: 1; background: #CBD5E1; margin: 4px 0; }
+    .canvas-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .map-canvas {
+      position: relative;
+      width: 100%;
+      height: 645px;
+      border-radius: 12px;
+      border: 1px solid #CBD5E1;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 30% 28% at 50% 48%, rgba(134, 239, 172, 0.72) 0%, rgba(187, 247, 208, 0.36) 58%, transparent 100%),
+        radial-gradient(ellipse 42% 38% at 15% 15%, rgba(216, 180, 254, 0.85) 0%, rgba(233, 213, 255, 0.45) 55%, transparent 100%),
+        radial-gradient(ellipse 36% 34% at 52% 10%, rgba(125, 211, 252, 0.82) 0%, rgba(186, 230, 253, 0.42) 55%, transparent 100%),
+        radial-gradient(ellipse 42% 38% at 88% 14%, rgba(252, 165, 165, 0.86) 0%, rgba(254, 202, 202, 0.46) 55%, transparent 100%),
+        radial-gradient(ellipse 36% 34% at 12% 52%, rgba(153, 246, 228, 0.82) 0%, rgba(204, 251, 241, 0.42) 55%, transparent 100%),
+        radial-gradient(ellipse 36% 34% at 88% 50%, rgba(253, 224, 71, 0.72) 0%, rgba(254, 240, 138, 0.38) 55%, transparent 100%),
+        radial-gradient(ellipse 44% 40% at 14% 88%, rgba(148, 163, 184, 0.72) 0%, rgba(203, 213, 225, 0.42) 58%, transparent 100%),
+        radial-gradient(ellipse 36% 32% at 50% 90%, rgba(214, 211, 209, 0.78) 0%, rgba(231, 229, 228, 0.40) 58%, transparent 100%),
+        radial-gradient(ellipse 44% 40% at 88% 88%, rgba(253, 186, 116, 0.85) 0%, rgba(254, 215, 170, 0.45) 58%, transparent 100%),
+        #FFFFFF;
+    }
+    .svg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .zone-watermark {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      color: rgba(15, 23, 42, 0.11);
+      pointer-events: none;
+      text-align: center;
+    }
+    .zone-title { font-size: 20px; font-weight: 700; letter-spacing: 0.05em; }
+    .zone-sub { font-size: 12px; font-weight: 500; margin-top: 2px; }
+    .float-tag {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: 12px;
+      pointer-events: none;
+    }
+    .thayer-badge {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #FFFFFF;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.12);
+    }
+    .state-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background-color: rgba(255, 255, 255, 0.58);
+      border-radius: 6px;
+      padding: 3px 6px;
+      text-align: center;
+      line-height: 1.25;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.18s ease, filter 0.18s ease, background-color 0.14s ease;
+    }
+    .state-node:hover {
+      transform: translate(-50%, -50%) scale(1.05);
+      z-index: 30;
+      background-color: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+    }
+    .state-selected {
+      z-index: 35;
+      background-color: rgba(255, 255, 255, 0.98) !important;
+      box-shadow: 0 0 0 1.5px #0f172a, 0 4px 12px rgba(15, 23, 42, 0.14);
+    }
+    .dimmed { opacity: 0.15; filter: grayscale(40%); }
+    .node-row1 {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .node-title { font-size: 12px; font-weight: 600; color: #0F172A; }
+    .node-sub { font-size: 12px; color: #475569; white-space: nowrap; }
+    .node-pill {
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 10px;
+      line-height: 1;
+      font-weight: 600;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .x-axis {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      padding: 0 4px;
+    }
+    .detail-bar {
+      border-radius: 10px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.6;
+      user-select: text;
+    }
+    .hl-blue { color: #1D4ED8; font-weight: 600; }
+    .hl-purple { color: #6D28D9; font-weight: 600; }
+    .mine-cards { display: flex; flex-direction: column; gap: 10px; user-select: text; }
+    .mine-group {
+      border-radius: 10px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      padding: 10px 12px;
+    }
+    .mine-group-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0F172A;
+    }
+    .mine-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 8px;
+    }
+    .mine-card {
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 8px 10px;
+      border: 1px solid #E2E8F0;
+      transition: box-shadow 0.14s ease;
+    }
+    .mine-card.ring-active {
+      box-shadow: 0 0 0 2px #2563EB;
+    }
+    .mine-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .mine-card-note { font-size: 12px; color: #334155; line-height: 1.55; }
+    .thayer-flow {
+      stroke-dasharray: 6 4;
+      animation: flowdash 1.8s linear infinite;
+    }
+    @keyframes flowdash { to { stroke-dashoffset: -20; } }
+
+    /* 本地数据管理弹窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 500px;
+      background: #FFFFFF;
+      border-radius: 12px;
+      border: 1px solid #CBD5E1;
+      padding: 16px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.20);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      user-select: text;
+    }
+    .modal-box textarea {
+      width: 100%;
+      min-height: 110px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      resize: vertical;
+    }
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .btn-primary {
+      background: #2563EB;
+      color: #FFFFFF;
+      border: 1px solid #1D4ED8;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger {
+      background: #FEF2F2;
+      color: #B91C1C;
+      border: 1px solid #FECACA;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      background: #F1F5F9;
+      color: #334155;
+      border: 1px solid #CBD5E1;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+
+    <!-- 顶部栏 -->
+    <div class="topbar">
+      <div class="title-group">
+        <span class="title-main" id="page-title">NE × DA 连续心境与状态图</span>
+        <span class="legend-item"><span class="dot" style="background:#16A34A"></span>正常/良性</span>
+        <span class="legend-item"><span class="dot" style="background:#D97706"></span>防御/失调/卡死</span>
+        <span class="legend-item"><span class="dot" style="background:#DC2626"></span>极化失控 / 重度</span>
+      </div>
+      <div class="btn-group">
+        <button data-filter="all" class="filter-btn active">全部</button>
+        <button data-filter="normal" class="filter-btn">正常圈层</button>
+        <button data-filter="issue" class="filter-btn">创伤/失调</button>
+        <button data-filter="dissoc" class="filter-btn">解离谱系</button>
+        <button data-filter="mine" id="btn-mine" class="filter-btn mine-btn hidden">个人映射</button>
+        <button data-filter="bands" class="filter-btn">范围带</button>
+        <button data-filter="thayer" class="filter-btn">Thayer 24h节律</button>
+        <button id="btn-local-data" class="data-btn">🔒 导入个人数据</button>
+      </div>
+    </div>
+
+    <div id="mine-legend" class="mine-legend hidden"></div>
+
+    <div class="mobile-hint">📱 手机竖屏可左右滑动图面，点选任意状态点后在下方竖屏查看完整说明。</div>
+
+    <!-- 主画布（手机端自动支持左右平滑拖动） -->
+    <div class="map-scroll-wrap">
+      <div class="map-frame">
+        <div class="y-axis">
+          <div>高<br>DA<div class="y-axis-sub">驱<br>力</div></div>
+          <div class="y-line"></div>
+          <div><div class="y-axis-sub">无<br>力</div>低<br>DA</div>
+        </div>
+
+        <div class="canvas-col">
+          <div id="canvas" class="map-canvas">
+            <svg viewBox="0 0 1000 645" preserveAspectRatio="none" class="svg-layer">
+              <defs>
+                <marker id="arr-green" markerWidth="6" markerHeight="6" refX="4.5" refY="3" orient="auto">
+                  <polygon points="0 0, 6 3, 0 6" fill="#15803D" />
+                </marker>
+                <marker id="arr-orange" markerWidth="6" markerHeight="6" refX="4.5" refY="3" orient="auto">
+                  <polygon points="0 0, 6 3, 0 6" fill="#C2410C" />
+                </marker>
+              </defs>
+
+              <line x1="500" y1="10" x2="500" y2="635" stroke="#64748B" stroke-width="1" stroke-dasharray="4 4" opacity="0.35" />
+              <line x1="10" y1="305" x2="990" y2="305" stroke="#64748B" stroke-width="1" stroke-dasharray="4 4" opacity="0.35" />
+
+              <g id="contour-rings">
+                <ellipse cx="500" cy="305" rx="446" ry="278" fill="none" stroke="#64748B" stroke-width="1.2" stroke-dasharray="3 5" opacity="0.45" />
+                <ellipse cx="445" cy="278" rx="305" ry="165" transform="rotate(-19 445 278)" fill="rgba(34, 197, 94, 0.055)" stroke="#16A34A" stroke-width="1.6" stroke-dasharray="6 4" opacity="0.82" />
+                <ellipse cx="500" cy="305" rx="120" ry="70" fill="rgba(34, 197, 94, 0.075)" stroke="#15803D" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.75" />
+              </g>
+
+              <g id="band-hf">
+                <line x1="540" y1="86" x2="760" y2="86" stroke="#0284C7" stroke-width="7" stroke-linecap="round" opacity="0.28" />
+                <line x1="540" y1="86" x2="760" y2="86" stroke="#0369A1" stroke-width="2" stroke-linecap="round" />
+                <circle cx="540" cy="86" r="4" fill="#0369A1" />
+                <circle cx="760" cy="86" r="4" fill="#0369A1" />
+              </g>
+
+              <g id="band-md">
+                <line x1="190" y1="156" x2="190" y2="270" stroke="#7C3AED" stroke-width="6" stroke-linecap="round" opacity="0.20" />
+                <line x1="190" y1="156" x2="190" y2="270" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="4 3" />
+              </g>
+
+              <g id="band-beh">
+                <line x1="400" y1="452" x2="660" y2="452" stroke="#0891B2" stroke-width="7" stroke-linecap="round" opacity="0.20" />
+                <line x1="400" y1="452" x2="660" y2="452" stroke="#0E7490" stroke-width="1.8" stroke-dasharray="4 3" />
+                <circle cx="400" cy="452" r="3.5" fill="#0E7490" />
+                <circle cx="660" cy="452" r="3.5" fill="#0E7490" />
+              </g>
+
+              <g id="band-dpdr">
+                <path d="M 845 416 Q 590 436 330 448" fill="none" stroke="#7C3AED" stroke-width="6" stroke-linecap="round" opacity="0.22" />
+                <path d="M 845 416 Q 590 436 330 448" fill="none" stroke="#6D28D9" stroke-width="1.8" stroke-dasharray="5 4" />
+                <circle cx="845" cy="416" r="4" fill="#6D28D9" />
+                <circle cx="330" cy="448" r="4" fill="#6D28D9" />
+              </g>
+
+              <g id="band-ne">
+                <line x1="880" y1="285" x2="880" y2="500" stroke="#D97706" stroke-width="7" stroke-linecap="round" opacity="0.20" />
+                <line x1="880" y1="285" x2="880" y2="500" stroke="#B45309" stroke-width="1.8" stroke-dasharray="4 3" />
+              </g>
+
+              <g id="band-dep">
+                <line x1="110" y1="558" x2="890" y2="558" stroke="#64748B" stroke-width="8" stroke-linecap="round" opacity="0.22" />
+                <line x1="110" y1="558" x2="890" y2="558" stroke="#475569" stroke-width="2.2" stroke-linecap="round" />
+                <circle cx="110" cy="558" r="4" fill="#475569" />
+                <circle cx="500" cy="558" r="4" fill="#475569" />
+                <circle cx="890" cy="558" r="4" fill="#475569" />
+              </g>
+
+              <g id="thayer-layer" style="display:none">
+                <path d="M 195 375 C 260 262, 390 162, 480 155 C 560 152, 575 235, 515 312 C 445 378, 290 403, 208 385"
+                  fill="none" stroke="#15803D" stroke-width="2.8" class="thayer-flow" marker-end="url(#arr-green)" />
+                <path d="M 165 445 C 290 335, 620 162, 765 162 C 865 168, 880 450, 835 498 C 675 540, 295 514, 175 456"
+                  fill="none" stroke="#C2410C" stroke-width="2.8" class="thayer-flow" marker-end="url(#arr-orange)" />
+              </g>
+            </svg>
+
+            <!-- 9 个中性区域背景水印 -->
+            <div class="zone-watermark" style="left:18%;top:16%"><div class="zone-title">内部漫游区</div></div>
+            <div class="zone-watermark" style="left:50%;top:16%"><div class="zone-title">深度沉浸区</div><div class="zone-sub">Thayer: Calm Energy 平静能量</div></div>
+            <div class="zone-watermark" style="left:82%;top:16%"><div class="zone-title">高压爆发区</div><div class="zone-sub">Thayer: Tense Energy 紧张能量</div></div>
+            <div class="zone-watermark" style="left:18%;top:52%"><div class="zone-title">低频舒缓区</div></div>
+            <div class="zone-watermark" style="left:50%;top:52%"><div class="zone-title">平稳专注区</div></div>
+            <div class="zone-watermark" style="left:82%;top:52%"><div class="zone-title">高度戒备区</div></div>
+            <div class="zone-watermark" style="left:18%;top:89%"><div class="zone-title">低功耗冻结区</div><div class="zone-sub">Thayer: Calm/冻结 疲惫</div></div>
+            <div class="zone-watermark" style="left:50%;top:89%"><div class="zone-title">动力匮乏区</div></div>
+            <div class="zone-watermark" style="left:82%;top:89%"><div class="zone-title">高压空转区</div><div class="zone-sub">Thayer: Tense Tiredness 紧张疲惫</div></div>
+
+            <div id="norm-label" class="float-tag" style="left:49%;top:41%;color:#15803D;font-weight:500;">
+              内圈稳态 · 中圈正常日常弹性（愈向外缘愈极化）
+            </div>
+
+            <div id="dep-band-label" class="float-tag" style="left:50.5%;top:82%;color:#334155;font-weight:600;padding:2px 10px;border-radius:999px;background:rgba(241,245,249,0.92);">
+              抑郁 / 耗竭状态连续范围带（低 DA 为主，横跨低～中～高 NE）
+            </div>
+
+            <div id="thayer-badges" class="hidden" style="pointer-events:none;">
+              <div class="thayer-badge" style="left:48%;top:24%;background:#047857;">10:30 Calm Energy 平静能量</div>
+              <div class="thayer-badge" style="left:22%;top:59%;background:#059669;">23:00 Calm Tiredness 平静疲惫</div>
+              <div class="thayer-badge" style="left:76%;top:25%;background:#C2410C;">16:30 Tense Energy 危机紧绷</div>
+              <div class="thayer-badge" style="left:82%;top:78%;background:#9A3412;">00:30 Tense Tiredness 疲惫紧绷</div>
+            </div>
+
+            <div id="nodes-layer" style="position:absolute;inset:0;"></div>
+          </div>
+
+          <div class="x-axis">
+            <span>◄ 低 NE / 松弛平静（Calm ↔ 冻结麻木）</span>
+            <span>适中 NE</span>
+            <span>高 NE / 紧张警报（Tense ↔ 战逃亢进） ►</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="detail-bar" class="detail-bar"></div>
+    <div id="mine-cards" class="mine-cards hidden"></div>
+  </div>
+
+  <!-- 本地数据导入/管理弹窗 -->
+  <div id="local-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:15px;">本地个人映射管理（仅存当前设备）</strong>
+        <button id="modal-close" class="btn-ghost" style="padding:3px 8px;">关闭</button>
+      </div>
+      <div style="font-size:12px;color:#475569;line-height:1.6;">
+        本公开网页<strong>不包含任何个人隐私数据</strong>。导入后的个人映射仅保存在你当前浏览器的 <code>localStorage</code> 本地存储中（因内容超单条 Cookie 4KB 上限，采用同等本地持久化的 localStorage 保存），不会上传任何服务器。
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <label class="btn-primary" style="display:inline-block;">
+          📂 选择 JSON 文件直接导入
+          <input id="file-input" type="file" accept=".json,application/json" style="display:none;" />
+        </label>
+        <span id="import-status" style="font-size:12px;color:#059669;"></span>
+      </div>
+      <div style="font-size:12px;color:#64748B;">或者在下方直接粘贴 JSON 内容后点击导入：</div>
+      <textarea id="json-paste" placeholder="在此粘贴 personal_mapping_local_only.json 内容..."></textarea>
+      <div class="modal-actions">
+        <button id="btn-clear-local" class="btn-danger hidden">清空本地数据</button>
+        <button id="btn-paste-save" class="btn-primary">保存粘贴内容</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ne_da_personal_mapping_v1';
+    const MY_LEVEL_META = {
+      core: { label: '核心对应', pill: '核心', badgeBg: '#2563EB', border: '1.5px solid #2563EB', cardBg: 'rgba(239, 246, 255, 0.94)', panelBorder: '#BFDBFE', panelBg: 'rgba(239, 246, 255, 0.55)' },
+      partial: { label: '局部/历史曾现', pill: '局部/曾现', badgeBg: '#7C3AED', border: '1.5px dashed #7C3AED', cardBg: 'rgba(245, 243, 255, 0.88)', panelBorder: '#DDD6FE', panelBg: 'rgba(245, 243, 255, 0.55)' },
+      uncertain: { label: '信息不足/待核', pill: '待核', badgeBg: '#64748B', border: '1.2px dashed #94A3B8', cardBg: 'rgba(248, 250, 252, 0.78)', panelBorder: '#E2E8F0', panelBg: 'rgba(248, 250, 252, 0.7)' },
+      excluded: { label: '明确排除/不适用', pill: '排除', badgeBg: '#94A3B8', border: '1px solid #CBD5E1', cardBg: 'rgba(255, 255, 255, 0.45)', panelBorder: '#E2E8F0', panelBg: 'rgba(248, 250, 252, 0.4)' }
+    };
+
+    const NODES = [
+  {
+    "id": "mania",
+    "x": 83,
+    "y": 8.5,
+    "type": "danger",
+    "title": "激越 / 轻躁狂冲动",
+    "sub": "（双相谱系 / 强激活药物）",
+    "detail": "【双高天花板：极高 DA + 高 NE】中脑边缘多巴胺显著亢进伴高唤醒：睡眠需求骤减、思维奔逸、盲目自信或极度易激惹。"
+  },
+  {
+    "id": "hf",
+    "x": 64,
+    "y": 12.5,
+    "type": "issue",
+    "title": "超聚焦 Hyperfocus",
+    "sub": "（ADHD / 强兴趣 / 切换锁死）",
+    "detail": "【高DA · 中高NE横条 | 高沉浸吸收】遇到高即时反馈刺激时，时相性 NE 屏蔽外界、高 DA 焊死任务网络（TPN），容易伴发时间盲与躯体忽略类解离体验。",
+    "band": "hf",
+    "dissocGroup": true
+  },
+  {
+    "id": "rage",
+    "x": 89,
+    "y": 19.5,
+    "type": "danger",
+    "title": "暴怒失控 / 情绪劫持",
+    "sub": "（CPTSD羞耻轻蔑 / 过载 / 低5-HT）",
+    "detail": "【最右极高 NE + 高攻击爆发驱力】外界轻蔑或感官过载触发杏仁核→下丘脑→PAG 攻击回路，NE 冲到最右极限、前额叶断电。"
+  },
+  {
+    "id": "flow",
+    "x": 48,
+    "y": 21.5,
+    "type": "normal",
+    "title": "心流投入 / 热爱创作",
+    "sub": "（正常 Calm Energy / 良性激励）",
+    "detail": "【适中冷静 NE + 高良性 DA】Thayer 平静能量高阶态：深度投入且保留前额叶元认知监控，需要停下时能自由切换。"
+  },
+  {
+    "id": "deadline",
+    "x": 75,
+    "y": 24,
+    "type": "issue",
+    "title": "极限赶工 · 危机驱动",
+    "sub": "（ADHD / 死线压力点燃DA）",
+    "detail": "【高 NE + 危机点燃的高 DA】Thayer 紧张能量：死线压迫激发 NE 与 CRH，反向刺激中脑 VTA 放出大量 DA 强行通电开机。"
+  },
+  {
+    "id": "md",
+    "x": 19,
+    "y": 24,
+    "type": "issue",
+    "title": "强迫性白日梦 MD",
+    "sub": "（ADHD低刺激 / 创伤缺爱代偿）",
+    "detail": "【低 NE + 内部自产中高 DA | 吸收型解离】默认模式网络（DMN）接管自导自演，靠想象中“被偏爱或成功”喂养多巴胺与内源阿片，沉溺于内心剧场。",
+    "band": "md",
+    "dissocGroup": true
+  },
+  {
+    "id": "sport",
+    "x": 64,
+    "y": 30.5,
+    "type": "normal",
+    "title": "运动兴奋 / 竞技动员",
+    "sub": "（正常高唤醒 / 体力激活）",
+    "detail": "【正常高位波动】体力动员让 NE 与 DA 同步良性升高，结束后伴随内啡肽/BDNF 顺畅回落至深度放松。"
+  },
+  {
+    "id": "joy",
+    "x": 44,
+    "y": 30.5,
+    "type": "normal",
+    "title": "期待感 / 日常愉悦",
+    "sub": "（正常奖赏反馈 / 安全环境）",
+    "detail": "【偏松弛 NE + 中高正性 DA】在安全无压环境下，适度多巴胺带来对生活小事的期待感与满足感。"
+  },
+  {
+    "id": "cold-imp",
+    "x": 17,
+    "y": 35,
+    "type": "issue",
+    "title": "无聊冷冲动 · 即时满足",
+    "sub": "（ADHD / 低刺激抓取短奖赏）",
+    "detail": "【低 NE + 短期抓取奖赏 DA】在无聊低刺激下跳过延迟满足、抓取一口短期多巴胺（如冲动消费或随手零食）。"
+  },
+  {
+    "id": "revenge-sleep",
+    "x": 33,
+    "y": 39,
+    "type": "issue",
+    "title": "报复性熬夜 · 自主消遣",
+    "sub": "（ADHD时间盲 / 深夜重夺自由）",
+    "detail": "【偏低～适中清醒 NE + 主动追刺激 DA】白天被占领后的自主补偿：深夜无人催促评判，大脑主动用娱乐维持一波不肯睡的即时奖赏。"
+  },
+  {
+    "id": "prep",
+    "x": 66,
+    "y": 39,
+    "type": "normal",
+    "title": "适度紧张 / 考前备战",
+    "sub": "（正常短期可控压力）",
+    "detail": "【中高 NE + 略高于稳态的备战驱力】良性应激（Eustress）提升警觉与工作记忆，任务结束即可退潮回中心。"
+  },
+  {
+    "id": "fantasy",
+    "x": 19,
+    "y": 42,
+    "type": "issue",
+    "title": "幻想沉溺 / 现实退缩",
+    "sub": "（慢性压力停机 / 内部安全屋）",
+    "detail": "【低 NE + 中偏低代偿 DA | 吸收型解离】比白日梦高潮更偏逃避：现实行动被标记为挫败后，滞留在可控的内部精神世界里自我麻醉。",
+    "band": "md",
+    "dissocGroup": true
+  },
+  {
+    "id": "hypervig",
+    "x": 85,
+    "y": 44.5,
+    "type": "issue",
+    "title": "过度警觉 / 感官敏感",
+    "sub": "（CPTSD后台警报 / 外界敌意）",
+    "detail": "【高 NE 临界警戒 + 适中待命驱力】长期扫描周围声音、眼神和突发变动，稍一加压便冲向上方防御性爆发。",
+    "band": "ne"
+  },
+  {
+    "id": "baseline",
+    "x": 50,
+    "y": 48,
+    "type": "normal",
+    "title": "★ 平稳专注 · 情绪弹性",
+    "sub": "（正常内圈 / 睡眠与缓冲充足）",
+    "detail": "【核心稳态正中】前额叶 α2A 与 D1 受体最佳匹配，5-HT 护栏稳固：能启动、能刹车、能消化轻微挫败。",
+    "isCore": true
+  },
+  {
+    "id": "fawn",
+    "x": 67,
+    "y": 48.5,
+    "type": "issue",
+    "title": "讨好防御 / 隐匿真实自我",
+    "sub": "（CPTSD迎合顺从 / 察言观色）",
+    "detail": "【中高 NE 警觉 + 压抑自身驱力】高敏捕捉他人情绪变化，主动压低自己真实需求去迎合示弱，外显温和但底层紧绷。"
+  },
+  {
+    "id": "autopilot",
+    "x": 16,
+    "y": 49.5,
+    "type": "issue",
+    "title": "解离性吸收 · 自动驾驶",
+    "sub": "（日常自动巡航 / 轻度时间与体感屏蔽）",
+    "detail": "【新增 · DES 解离吸收维度】偏低 NE 下自动执行熟悉动作（如发呆走完一段路却不记得过程、专注屏蔽饥渴与环境声音），日常功能仍在但主观在场感抽离。",
+    "dissocGroup": true
+  },
+  {
+    "id": "rest",
+    "x": 33,
+    "y": 49.5,
+    "type": "normal",
+    "title": "放松休息 / 坦然放空",
+    "sub": "（正常休养 / 内在安全基地）",
+    "detail": "【低～偏低 NE + 适中平稳 DA】交感自然降档，没有“休息负罪感”，让大脑和躯体真正回血。"
+  },
+  {
+    "id": "neg-urgency",
+    "x": 89,
+    "y": 50.5,
+    "type": "danger",
+    "title": "负性紧迫冲动 · 极端宣泄",
+    "sub": "（极痛下刹车失灵 / 躯体止痛）",
+    "detail": "【极高 NE + 掌控崩坏边缘的急迫爆发】剧痛无法忍受时冲出破坏性或自我伤害行为，以痛觉强行触发内源性阿片紧急止痛。"
+  },
+  {
+    "id": "akathisia",
+    "x": 68,
+    "y": 55,
+    "type": "issue",
+    "title": "心慌 / 静坐不能",
+    "sub": "（咖啡过量 / 药物初期激活）",
+    "detail": "【高 NE 焦灼 + 缺乏正性奖赏 DA】过量咖啡因或 SSRI/阿立哌唑/托莫西汀初期引发的内心烦躁、双腿坐不住与躯体发紧。"
+  },
+  {
+    "id": "isolation",
+    "x": 48,
+    "y": 55.5,
+    "type": "issue",
+    "title": "情感隔离 / 虚假平静",
+    "sub": "（屏蔽情绪保护 / 表面理智社交）",
+    "detail": "【右 vlPFC 轻度压制脑岛 | 情感切离】外表冷静理智、还能照常社交，但感受不到深层喜怒，内心隔着层冰隐隐空洞，极易与真平静混淆。",
+    "dissocGroup": true
+  },
+  {
+    "id": "sleepy",
+    "x": 16,
+    "y": 57.5,
+    "type": "normal",
+    "title": "生理性困倦 / 睡前减速",
+    "sub": "（正常昼夜节律 · 平静疲惫）",
+    "detail": "【低 NE + 偏低 DA · 仍在正常弹性圈内】蓝斑核随褪黑素上升自然降档准备入睡，证明低 NE/DA 区间同样包含健康生理状态。"
+  },
+  {
+    "id": "no-appetite",
+    "x": 89,
+    "y": 57.5,
+    "type": "issue",
+    "title": "交感性厌食 / 食欲抑制",
+    "sub": "（高NE / 急性应激 / 促NE药物）",
+    "detail": "【极高 NE 关停消化道】交感亢进与 CRH 抑制胃肠蠕动并激活饱腹中枢，闻到饭味发腻，常见于急性高压或升 NE 药物起效期。",
+    "band": "ne"
+  },
+  {
+    "id": "procrastinate",
+    "x": 32,
+    "y": 61.5,
+    "type": "issue",
+    "title": "低紧迫感慢性拖延",
+    "sub": "（ADHD / 缺乏外部启动推力）",
+    "detail": "【偏低 NE + 偏低 DA】既无死线紧迫感又缺乏任务内驱力，处于温和但难以迈出第一步的停滞中。"
+  },
+  {
+    "id": "stared",
+    "x": 67,
+    "y": 61.5,
+    "type": "issue",
+    "title": "审视焦虑 / 前额叶卡壳",
+    "sub": "（他评压力 / 高NE致思维空白）",
+    "detail": "【高 NE 越过倒U右坡 + 掌控感骤降】在被紧盯、上台或害怕被评价时，过高 NE 令前额叶工作记忆瞬间下线、思维空白与事后耗竭。"
+  },
+  {
+    "id": "chips",
+    "x": 50,
+    "y": 62.5,
+    "type": "issue",
+    "title": "情绪性进食 · 寻味代偿 ↑",
+    "sub": "（压力或熬夜后借零食拉升DA）",
+    "detail": "【中偏高压力/皮质醇 + 从低 DA 向上拉扯】借高盐高脂脆响零食（如薯片）短期补一口 DA 与阿片安抚，并靠咀嚼本体觉着陆。"
+  },
+  {
+    "id": "dpdr-anx",
+    "x": 84.5,
+    "y": 64.5,
+    "type": "issue",
+    "title": "焦虑型 DPDR · 身心脱钩",
+    "sub": "（隔膜不真实感 / 主观麻木但交感NE偏高）",
+    "detail": "【新增 · 关键解离机制】伴焦虑的人格解体/现实解体（Sierra 2002 / Michal 2013 / Simeon 2003）：右 vlPFC 强力压制脑岛导致主观觉得隔了层膜、声音发闷、像在看电影，但底层自主神经警觉与 NE 张力其实偏高。",
+    "band": "dpdr",
+    "dissocGroup": true
+  },
+  {
+    "id": "crash",
+    "x": 15,
+    "y": 67.5,
+    "type": "issue",
+    "title": "过载后虚脱 / 能量耗竭",
+    "sub": "（爆发或熬夜后一过性回落）",
+    "detail": "【一过性低 NE + 低 DA】右上角极限耗尽后回落的暂时性乏力空虚，充分睡眠与休息后可逐步回升，层次浅于深冻结与重度抑郁。"
+  },
+  {
+    "id": "dpdr-numb",
+    "x": 33,
+    "y": 69.5,
+    "type": "issue",
+    "title": "钝化型 DPDR · 隔膜空洞",
+    "sub": "（重度解离NE反降 / 世界如布景板与体感陌生）",
+    "detail": "【新增 · 重度解离方向】Simeon 2003 发现随人格解体加重，基础 NE 反而下降（r=-0.88）：连惊恐波澜都变钝，世界像扁平布景板、手脚像别人的、内感受与自我存在感深层疏离。",
+    "band": "dpdr",
+    "dissocGroup": true
+  },
+  {
+    "id": "beh-dissoc",
+    "x": 53,
+    "y": 70,
+    "type": "issue",
+    "title": "行为解离 · 强迫性滞留",
+    "sub": "（低愉悦停不下 / 算法隐性警觉）",
+    "detail": "【低 DA + 中～偏高隐性紧绷 NE 横条】如刷手机到眼酸仍放不下：实际并无真实快乐，而是处于隐性交感紧绷与回避空洞感的仪式化滞留中。",
+    "band": "beh",
+    "dissocGroup": true
+  },
+  {
+    "id": "guilt-rest",
+    "x": 71,
+    "y": 70.5,
+    "type": "issue",
+    "title": "休息负罪感 · 戒备性紧绷",
+    "sub": "（CPTSD / 平静反而隐隐不安）",
+    "detail": "【低外显行动 DA + 中高 NE 戒备】身体停在沙发上，大脑仍在自责并防备灾难降临，从未体验过“放松是安全的”。"
+  },
+  {
+    "id": "panic",
+    "x": 89.5,
+    "y": 71.5,
+    "type": "issue",
+    "title": "惊恐发作 / 情绪闪回",
+    "sub": "（CPTSD触发 / 被抛弃与否定）",
+    "detail": "【最右极高 NE + 掌控感崩溃】外界冷落或创伤线索瞬间引爆杏仁核恐惧风暴，伴窒息感、心悸与深层绝望。",
+    "band": "ne"
+  },
+  {
+    "id": "freeze",
+    "x": 15,
+    "y": 76.5,
+    "type": "issue",
+    "title": "背侧迷走冻结 · 瘫痪感",
+    "sub": "（CPTSD防御关机 / 努力=危险）",
+    "detail": "【极低 NE 防御关闭 + 极低行动 DA】因行动长期伴随打击与索取，神经系统拔掉输出电源，身体沉重如灌铅、难以动弹。",
+    "dissocGroup": true
+  },
+  {
+    "id": "dissoc",
+    "x": 33,
+    "y": 77.5,
+    "type": "issue",
+    "title": "游离性遗忘 / 垂直分裂",
+    "sub": "（前额叶封锁海马检索 / 记忆断片 / 体感屏蔽）",
+    "detail": "【深度解离断路】在极度创伤或过载痛苦下，前额叶主动封锁海马体自传体记忆检索并切离部分自我体验（含游离性遗忘、垂直分裂或镇静药断片）。",
+    "dissocGroup": true
+  },
+  {
+    "id": "pain-exist",
+    "x": 68,
+    "y": 78,
+    "type": "issue",
+    "title": "负面自证 · 以痛确认存在",
+    "sub": "（CPTSD情感内核 / 自我攻击）",
+    "detail": "【以高内耗痛苦抗衡左下虚无】极度空虚怕瓦解时，大脑借自我攻击和负面剧本确认“我还活着”（高负性情绪下的灾难感大多在现实并不真实）。"
+  },
+  {
+    "id": "rumination",
+    "x": 86.5,
+    "y": 78,
+    "type": "issue",
+    "title": "灾难反刍 / 失眠空转",
+    "sub": "（慢性压力 · Tense Tiredness）",
+    "detail": "【极高 NE 难以入眠 + 极低行动 DA】Thayer 紧张疲惫典型态：黑暗中大脑反复预演最坏结局几十遍，身心耗竭却丝毫动不了。",
+    "band": "ne"
+  },
+  {
+    "id": "dep-retarded",
+    "x": 18,
+    "y": 86.5,
+    "type": "issue",
+    "title": "滞缓 / 习得性无助抑郁",
+    "sub": "（长期耗竭 / 努力=痛苦 / 甲减）",
+    "detail": "【抑郁连续带左端】低 NE + 低 DA：长期能量耗竭、内分泌拖垮或“努力从没换来好结果”导致的动力停机。",
+    "band": "dep"
+  },
+  {
+    "id": "dep-anhedonic",
+    "x": 50,
+    "y": 86.5,
+    "type": "issue",
+    "title": "空洞 / 快感缺失抑郁",
+    "sub": "（奖赏熄火 / 情感枯竭 / 铁蛋白低）",
+    "detail": "【抑郁连续带中段】尚能勉强应付日常运转，但内心情感空洞，对一切失去兴趣、期待与意义感（Anhedonia）。",
+    "band": "dep"
+  },
+  {
+    "id": "dep-agitated",
+    "x": 82,
+    "y": 86.5,
+    "type": "issue",
+    "title": "激越 / 焦虑煎熬抑郁",
+    "sub": "（高NE绝望 / 高皮质醇 / 失眠痛楚）",
+    "detail": "【抑郁连续带右端】高 NE + 低 DA：深层绝望无力同时伴随强烈的焦躁、失眠与心慌煎熬。",
+    "band": "dep"
+  },
+  {
+    "id": "mdd-severe",
+    "x": 18,
+    "y": 94.5,
+    "type": "danger",
+    "title": "重度抑郁（极度滞缓 / 木僵）",
+    "sub": "（极低NE+DA / 神经与心理全面停机）",
+    "detail": "【全图最左下谷底】精力、唤醒、欲望、情感与行动能力跌至最低点：如灌铅般彻底停摆（可能伴随重度精神运动性迟滞或深度绝望麻木）。"
+  }
+];
+
+    let personalData = null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.nodes) personalData = parsed;
+      }
+    } catch (e) {}
+
+    let activeFilter = personalData ? 'mine' : 'all';
+    let selectedId = personalData ? null : 'baseline';
+
+    const nodesLayer = document.getElementById('nodes-layer');
+    const detailBar = document.getElementById('detail-bar');
+    const mineLegend = document.getElementById('mine-legend');
+    const mineCards = document.getElementById('mine-cards');
+    const btnMine = document.getElementById('btn-mine');
+    const btnLocalData = document.getElementById('btn-local-data');
+    const pageTitle = document.getElementById('page-title');
+
+    function getDotColor(type) {
+      if (type === 'normal') return '#16A34A';
+      if (type === 'danger') return '#DC2626';
+      return '#D97706';
+    }
+
+    function getMyInfo(id) {
+      if (!personalData || !personalData.nodes) return null;
+      return personalData.nodes[id] || null;
+    }
+
+    function syncPersonalChrome() {
+      const hasData = !!personalData;
+      btnMine.classList.toggle('hidden', !hasData);
+      btnLocalData.textContent = hasData ? '⚙️ 管理本地数据' : '🔒 导入个人数据';
+      btnLocalData.classList.toggle('loaded', hasData);
+      pageTitle.textContent = hasData ? 'NE × DA 连续心境与状态图（已加载本地个人映射）' : 'NE × DA 连续心境与状态图';
+      document.getElementById('btn-clear-local').classList.toggle('hidden', !hasData);
+
+      if (hasData) {
+        mineLegend.innerHTML = `
+          <span style="font-weight:700;color:#0F172A">个人映射图例：</span>
+          <span class="legend-item"><span class="pill" style="background:#2563EB">核心</span>当前高频 / 长期一贯主线</span>
+          <span class="legend-item"><span class="pill" style="background:#7C3AED">局部/曾现</span>历史重度期或特定条件下出现</span>
+          <span class="legend-item"><span class="pill" style="background:#64748B">待核</span>档案信息少 / 未定</span>
+          <span style="color:#64748B">${personalData.legendExcludedText || ''}</span>
+        `;
+      } else {
+        mineLegend.innerHTML = '';
+        if (activeFilter === 'mine') activeFilter = 'all';
+      }
+    }
+
+    function syncFilterUI() {
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.filter === activeFilter);
+      });
+      const showMine = activeFilter === 'mine' && !!personalData;
+      mineLegend.classList.toggle('hidden', !showMine);
+      mineCards.classList.toggle('hidden', !showMine);
+    }
+
+    function selectNodeById(id) {
+      const target = NODES.find(item => item.id === id);
+      if (!target || activeFilter === 'thayer') return;
+      selectedId = target.id;
+      renderDetail(target);
+      document.querySelectorAll('.state-node').forEach(nodeEl => {
+        nodeEl.classList.toggle('state-selected', nodeEl.dataset.id === selectedId);
+      });
+      document.querySelectorAll('.mine-card').forEach(cardEl => {
+        cardEl.classList.toggle('ring-active', cardEl.dataset.id === selectedId);
+      });
+    }
+
+    function renderMineCards() {
+      if (activeFilter !== 'mine' || !personalData) {
+        mineCards.innerHTML = '';
+        return;
+      }
+      const order = ['core', 'partial', 'uncertain', 'excluded'];
+      const groupTitles = personalData.groupTitles || {
+        core: '一、核心对应',
+        partial: '二、局部 / 历史曾现',
+        uncertain: '三、信息不足 / 待核',
+        excluded: '四、明确排除 / 不适用'
+      };
+      mineCards.innerHTML = order.map(level => {
+        const items = NODES.filter(n => {
+          const info = getMyInfo(n.id);
+          return (info ? info.myLevel : 'uncertain') === level;
+        });
+        const meta = MY_LEVEL_META[level];
+        const cardsHtml = items.map(n => {
+          const info = getMyInfo(n.id) || {};
+          return `
+            <div data-id="${n.id}" class="mine-card ${n.id === selectedId ? 'ring-active' : ''}" style="border-color:${meta.panelBorder};background:${meta.panelBg};">
+              <div class="mine-card-head">
+                <span class="dot" style="background:${getDotColor(n.type)}"></span>
+                <span style="font-size:12px;font-weight:700;color:#0F172A;">${n.title}</span>
+                <span style="font-size:11px;color:#64748B;">${n.sub}</span>
+              </div>
+              <div class="mine-card-note">${info.myNote || ''}</div>
+            </div>
+          `;
+        }).join('');
+        return `
+          <div class="mine-group">
+            <div class="mine-group-head">
+              <span class="pill" style="background:${meta.badgeBg}">${meta.pill}</span>
+              <span>${groupTitles[level] || level}</span>
+            </div>
+            <div class="mine-grid">${cardsHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      mineCards.querySelectorAll('.mine-card').forEach(cardEl => {
+        cardEl.addEventListener('click', () => {
+          selectNodeById(cardEl.dataset.id);
+          document.getElementById('canvas').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
+    }
+
+    function renderNodes() {
+      nodesLayer.innerHTML = '';
+
+      const isThayer = activeFilter === 'thayer';
+      const isDissoc = activeFilter === 'dissoc';
+      const isMine = activeFilter === 'mine' && !!personalData;
+      const showNormal = activeFilter === 'all' || activeFilter === 'normal' || isThayer;
+      const showAllBands = activeFilter === 'all' || activeFilter === 'bands' || activeFilter === 'issue';
+
+      document.getElementById('contour-rings').style.opacity = showNormal ? '1' : (isMine ? '0.35' : '0.20');
+      document.getElementById('norm-label').style.opacity = (activeFilter === 'all' || activeFilter === 'normal') ? '1' : '0.15';
+
+      document.getElementById('band-hf').style.opacity = (showAllBands || isDissoc || isMine) ? '1' : '0.12';
+      document.getElementById('band-md').style.opacity = (showAllBands || isDissoc) ? '1' : (isMine ? '0.35' : '0.12');
+      document.getElementById('band-beh').style.opacity = (showAllBands || isDissoc || isMine) ? '1' : '0.12';
+      document.getElementById('band-dpdr').style.opacity = (showAllBands || isDissoc || isMine) ? '1' : '0.12';
+      document.getElementById('band-ne').style.opacity = (showAllBands || isMine) ? '1' : '0.12';
+      document.getElementById('band-dep').style.opacity = showAllBands ? '1' : (isMine ? '0.30' : '0.12');
+      document.getElementById('dep-band-label').style.opacity = showAllBands ? '1' : (isMine ? '0.35' : '0.12');
+
+      document.getElementById('thayer-layer').style.display = isThayer ? 'block' : 'none';
+      document.getElementById('thayer-badges').classList.toggle('hidden', !isThayer);
+
+      NODES.forEach(n => {
+        const el = document.createElement('div');
+        el.dataset.id = n.id;
+        const myInfo = getMyInfo(n.id);
+        const level = myInfo ? myInfo.myLevel : 'uncertain';
+
+        let dimmed = false;
+        if (activeFilter === 'normal' && n.type !== 'normal') dimmed = true;
+        if (activeFilter === 'issue' && n.type === 'normal') dimmed = true;
+        if (activeFilter === 'dissoc' && !n.dissocGroup) dimmed = true;
+        if (activeFilter === 'bands' && !n.band) dimmed = true;
+        if (isMine && level === 'excluded') dimmed = true;
+        if (isThayer) dimmed = true;
+
+        el.className = `state-node ${n.id === selectedId && !isThayer ? 'state-selected' : ''} ${dimmed ? 'dimmed' : ''}`;
+        el.style.left = `${n.x}%`;
+        el.style.top = `${n.y}%`;
+
+        const meta = MY_LEVEL_META[level];
+        if (isMine && !dimmed) {
+          el.style.backgroundColor = meta.cardBg;
+          el.style.border = meta.border;
+          if (level === 'uncertain') el.style.opacity = '0.72';
+        } else if (n.isCore) {
+          el.style.backgroundColor = 'rgba(220, 252, 231, 0.92)';
+          el.style.border = '1px solid #22C55E';
+        }
+
+        const badgeHtml = isMine && level !== 'excluded'
+          ? `<span class="node-pill" style="background:${meta.badgeBg}">${meta.pill}</span>`
+          : '';
+
+        el.innerHTML = `
+          <div class="node-row1">
+            <span class="dot" style="background:${getDotColor(n.type)}"></span>
+            <span class="node-title">${n.title}</span>
+            ${badgeHtml}
+          </div>
+          <div class="node-sub">${n.sub}</div>
+        `;
+
+        const show = () => selectNodeById(n.id);
+        el.addEventListener('click', show);
+        el.addEventListener('mouseenter', show);
+        nodesLayer.appendChild(el);
+      });
+    }
+
+    function renderDetail(node) {
+      if (activeFilter === 'thayer') {
+        detailBar.innerHTML = `
+          <div style="font-weight:700;margin-bottom:4px;">Thayer 24h 昼夜节律轨迹对比（绿色环 vs 橙色环）</div>
+          <div style="color:#475569;">
+            <span style="color:#047857;font-weight:600;">绿色健康轨迹</span>：清晨自然过渡到「Calm Energy（平静能量）」，下午平稳，夜间落回「Calm Tiredness（平静疲惫）」；
+            <span style="color:#C2410C;font-weight:600;">橙色耗竭轨迹</span>：白天低迷拖延 → 下午被迫靠危机进入「Tense Energy（危机紧绷）」→ 深夜陷入「Tense Tiredness（疲惫紧绷空转）」与代偿性熬夜进食，随后坠入一过性虚脱。
+          </div>
+        `;
+        return;
+      }
+      if (activeFilter === 'dissoc' && !node) {
+        detailBar.innerHTML = `
+          <div style="font-weight:700;margin-bottom:4px;">解离谱系全景（点击或悬停高亮节点查看单项机理）</div>
+          <div style="color:#475569;">
+            从轻度日常向深度分裂的完整连续体：<strong>吸收/自动驾驶</strong>（超聚焦·白日梦·自动驾驶）→ <strong>情感隔离</strong>（右 vlPFC 压制脑岛，外表冷静内核空）→ <strong>焦虑型 DPDR</strong>（主观麻木不真实但底层交感 NE 偏高，“脱钩”态）→ 沿紫色弧线滑向 <strong>钝化型 DPDR</strong>（重度解离基础 NE 反降，世界如布景板）、<strong>背侧迷走冻结</strong> 与 <strong>游离性遗忘/垂直分裂</strong>。
+          </div>
+        `;
+        return;
+      }
+      if (activeFilter === 'mine' && !node && personalData) {
+        const linesHtml = (personalData.overviewLines || []).map(line => `<div>${line}</div>`).join('');
+        detailBar.innerHTML = `
+          <div style="font-weight:700;color:#1E40AF;margin-bottom:4px;">个人情况映射总览（点选上方状态点或下方分栏事件卡查看对应明细）</div>
+          <div style="color:#475569;display:flex;flex-direction:column;gap:3px;">${linesHtml}</div>
+        `;
+        return;
+      }
+
+      const n = node || NODES.find(item => item.id === selectedId) || NODES.find(item => item.id === 'baseline');
+      const myInfo = getMyInfo(n.id);
+      const meta = MY_LEVEL_META[(myInfo && myInfo.myLevel) || 'uncertain'];
+      const myBox = myInfo && myInfo.myNote ? `
+        <div style="margin-top:8px;padding-top:8px;border-top:1px solid #E2E8F0;display:flex;align-items:flex-start;gap:6px;">
+          <span class="pill" style="background:${meta.badgeBg};margin-top:2px;flex-shrink:0;">${meta.label}</span>
+          <span style="color:#1E293B;">${myInfo.myNote}</span>
+        </div>
+      ` : '';
+
+      detailBar.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:3px;">
+          <span class="dot" style="background:${getDotColor(n.type)}"></span>
+          <span style="font-weight:700;color:#0F172A;">${n.title}</span>
+          <span style="color:#64748B;font-size:12px;">${n.sub}</span>
+        </div>
+        <div style="color:#475569;">${n.detail}</div>
+        ${myBox}
+      `;
+    }
+
+    function applyPersonalJson(rawText) {
+      const parsed = JSON.parse(rawText);
+      if (!parsed || typeof parsed !== 'object' || !parsed.nodes) {
+        throw new Error('JSON 格式不正确，缺少 nodes 字段');
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      personalData = parsed;
+      activeFilter = 'mine';
+      selectedId = null;
+      syncPersonalChrome();
+      syncFilterUI();
+      renderNodes();
+      renderDetail(null);
+      renderMineCards();
+    }
+
+    // 弹窗交互
+    const modal = document.getElementById('local-modal');
+    const importStatus = document.getElementById('import-status');
+    const jsonPaste = document.getElementById('json-paste');
+
+    btnLocalData.addEventListener('click', () => {
+      importStatus.textContent = '';
+      jsonPaste.value = '';
+      modal.classList.remove('hidden');
+    });
+    document.getElementById('modal-close').addEventListener('click', () => modal.classList.add('hidden'));
+    modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+
+    document.getElementById('file-input').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          applyPersonalJson(reader.result);
+          importStatus.style.color = '#059669';
+          importStatus.textContent = '✓ 已成功导入并保存到本地浏览器！';
+          setTimeout(() => modal.classList.add('hidden'), 650);
+        } catch (err) {
+          importStatus.style.color = '#DC2626';
+          importStatus.textContent = '导入失败：' + err.message;
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    document.getElementById('btn-paste-save').addEventListener('click', () => {
+      try {
+        applyPersonalJson(jsonPaste.value.trim());
+        importStatus.style.color = '#059669';
+        importStatus.textContent = '✓ 已成功导入并保存到本地浏览器！';
+        setTimeout(() => modal.classList.add('hidden'), 650);
+      } catch (err) {
+        importStatus.style.color = '#DC2626';
+        importStatus.textContent = '导入失败：' + err.message;
+      }
+    });
+
+    document.getElementById('btn-clear-local').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      personalData = null;
+      activeFilter = 'all';
+      selectedId = 'baseline';
+      syncPersonalChrome();
+      syncFilterUI();
+      renderNodes();
+      renderDetail(null);
+      renderMineCards();
+      modal.classList.add('hidden');
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        selectedId = null;
+        syncFilterUI();
+        renderNodes();
+        renderDetail(null);
+        renderMineCards();
+      });
+    });
+
+    syncPersonalChrome();
+    syncFilterUI();
+    renderNodes();
+    renderDetail(null);
+    renderMineCards();
+  </script>
+</body>
+</html>

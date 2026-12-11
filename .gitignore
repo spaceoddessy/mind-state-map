@@ -1,0 +1,3 @@
+*.json
+*personal*
+.DS_Store
